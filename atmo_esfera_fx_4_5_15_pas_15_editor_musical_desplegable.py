@@ -1,3 +1,5 @@
+from atmo_led_rgb import LedRGB, LedConfig
+from atmo_led_editor import LedEditor
 from atmo_camera import CameraStream, normalise_frame
 from atmo_presence_fade import PresenceFades, settings as presence_fade_settings, validate as validate_presence_fades
 from atmo_runtime import configure_theme, install_window_theme, BG, PANEL, SURFACE, TEXT, MUTED, CYAN, PURPLE, DANGER
@@ -47,7 +49,7 @@ try:
 except ImportError:
     mido = None
 
-APP_VERSION='4.8.1'
+APP_VERSION='4.9.0'
 CARD_LOST_TIMEOUT=.25
 from atmo_paths import data_directory
 ROOT=data_directory()
@@ -140,6 +142,7 @@ class App:
  def __init__(self,root):
     self.projection_mosaic=ProjectionMosaic();self.card_media=CardMediaPlayer();self.media_draft=None;self.media_window=None;self.media_revision=-1;self.media_warning=''
     self.live_kaoss=LiveKaoss(self);self.kaoss_draft=None;self.kaoss_effect_draft=None;self.kaoss_window=None;self.basic_function_window=None
+    self.led_rgb=LedRGB();self.led_window=None;self.led_editor=None;self.led_warning='';self.led_project_generation=0
     self.root=root; root.title('ATMO ESFERA FX · '+APP_VERSION); root.geometry('790x265'); root.minsize(570,205)
     self.preview_surface=tk.StringVar(value='Cercle');self.card_name=tk.StringVar();self.master_volume=tk.DoubleVar(value=127);self.mixer_rows={};self.mixer_signature=None;self.monitor_details=tk.BooleanVar(value=False)
     self.midi_log=deque(maxlen=1000);self.midi_log_lock=threading.Lock();self.midi_log_revision=0;self.diagnostics_window=None;self.diagnostics_seen=-1
@@ -193,6 +196,8 @@ class App:
     if getattr(self,'atmo_experience_mode','Joc')=='Joc':menu.add_cascade(label='Regles',menu=rules_menu)
     audio_menu=tk.Menu(menu,tearoff=False);audio_menu.add_command(label='Àudio local opcional...',command=self.open_local_audio)
     menu.add_cascade(label='Àudio',menu=audio_menu)
+    lights=tk.Menu(menu,tearoff=False);lights.add_command(label='LED RGB · Arduino USB…',command=self.open_led_rgb)
+    menu.add_cascade(label='Llums',menu=lights)
     help_menu=tk.Menu(menu,tearoff=False);help_menu.add_command(label='Versió i fitxer que s’està executant',command=self.show_runtime_info)
     menu.add_cascade(label='Ajuda',menu=help_menu);self.root.config(menu=menu)
     banner=tk.Canvas(self.root,bg='#080e20',height=60,highlightthickness=0)
@@ -319,12 +324,18 @@ class App:
     visual_choice=ttk.Combobox(frame,textvariable=self.visual,values=('Cap',MEDIA_LABEL,*NAMES[:13]),state='readonly',width=25);visual_choice.pack(fill='x',padx=8)
     visual_choice.bind('<<ComboboxSelected>>',lambda event:self.open_card_media_settings() if self.visual.get()==MEDIA_LABEL else None)
     ttk.Button(frame,text='CONFIGURAR VISUAL…',command=self.open_card_media_settings).pack(fill='x',padx=8,pady=5)
+    ttk.Button(frame,text='LED RGB USB…',command=self.open_led_rgb).pack(fill='x',padx=8,pady=5)
     ttk.Button(frame,text='APLICAR / CREAR TARGETA',command=self.apply_card,style='Accent.TButton').pack(fill='x',padx=8,pady=9)
     wrap_controls(toolbar);wrap_controls(control_strip)
     statusbar=tk.Frame(self.root,bg='#121f39',highlightbackground='#1a2c49',highlightthickness=1)
     statusbar.pack(fill='x',padx=8,pady=(1,4))
     tk.Label(statusbar,text='●',bg='#121f39',fg='#42c990').pack(side='left',padx=(6,2))
     ttk.Label(statusbar,textvariable=self.status,foreground=MUTED).pack(side='left',padx=4)
+ def open_led_rgb(self):
+    if self.led_window is not None and self.led_window.winfo_exists():self.led_window.destroy()
+    self.led_window=self.make_panel_window('led_rgb','LED RGB · Arduino USB',f'560x{min(740,max(460,self.root.winfo_screenheight()-100))}+90+60')
+    self.led_editor=LedEditor(self.led_window,self)
+    self.show_panel('led_rgb')
  def make_panel_window(self,key,title,geometry):
     win=tk.Toplevel(self.root)
     win.title('ATMO ESFERA FX · '+title)
@@ -1330,6 +1341,9 @@ class App:
     if not self.confirm_zone_discard():return
     if not self.live_kaoss.stop():
       self.status.set('Reconnecta MIDI per alliberar les notes Chaos abans de crear un projecte.');return
+    if not self.led_rgb.disconnect():
+      self.status.set('El port LED encara s’està tancant. Espera abans de crear un projecte.');return
+    self.led_rgb.configure(LedConfig().to_dict());self.led_project_generation+=1
     self.live_kaoss.invalidate_editors()
     self.card_media.reset();self.projection_mosaic.reset()
     self.preview_surface.set('Cercle')
@@ -1373,6 +1387,7 @@ class App:
       data=spatial.into_project(data)
       data['participants']=self.participants.to_dict()
       data['experience_rules']=rules.to_dict()
+      data['led_rgb']=self.led_rgb.config.to_dict()
       write_project_file(path,data)
       self.cards=media_cards
       self.project=path;self.spatial_map=spatial;self.reset_spatial_projection(keep_scene=True);self.refresh_zone_editor()
@@ -1404,6 +1419,7 @@ class App:
  def load_project_file(self,path):
     try:
       with open(path,encoding='utf-8') as f:d=json.load(f)
+      led_config=LedConfig.parse(d.get('led_rgb'))
       spatial=SpatialMap.from_project(d)
       participants=ParticipantRegistry.from_project(d)
       rules=RulesConfig.from_project(d)
@@ -1421,6 +1437,8 @@ class App:
       shape=spatial.calibration.shape if spatial.calibration is not None else 'circle'
       if shape not in SURFACES.values():raise ValueError('Forma del mapa no vàlida')
       self.live_kaoss.prepare(d['cards'],rules)
+      if not self.led_rgb.disconnect():raise ValueError('El port LED encara s’està tancant. Espera abans de carregar el projecte.')
+      self.led_rgb.configure(led_config.to_dict());self.led_project_generation+=1
       self.card_media.reset();self.projection_mosaic.reset()
       self.all_notes_off(); self.cards=d['cards'];self.reset_mute_controls();self.master_volume.set(max(0,min(127,float(d.get('master_volume',127)))));self.refresh_mixer(force=True); self.bpm=d.get('bpm',120); self.bpm_var.set(self.bpm); self.quantize_harmony.set(d.get('quantize_harmony',True)); self.select_visual(int(d.get('visual',0))%len(NAMES)); self.project=path;self.spatial_map=spatial;self.reset_spatial_projection();self.refresh_zone_editor(); self.load_card();self.update_cards_table(); self.status.set('Projecte obert: '+Path(path).name)
       self.replace_participants(participants)
@@ -1553,6 +1571,7 @@ class App:
     with self.arp_lock:
       self.muted=not self.muted
       if self.muted:
+        self.led_rgb.silence()
         if getattr(self,'simulator_view',None) is not None:self.simulator_view.stop_listening()
         self.stop_local_audio()
         self.simulation_release()
@@ -2395,6 +2414,11 @@ class App:
       if self.calibration_editor is not None and self.calibration_window.winfo_exists() and self.calibration_window.state()=='normal':self.calibration_editor.refresh()
       self.sync_mute_controls()
       self.live_kaoss.tick()
+      self.led_rgb.tick(self.cards,self.active,self.muted)
+      if self.led_rgb.worker is not None:
+        led_info=self.led_rgb.worker.snapshot()
+        if led_info['error'] and led_info['error']!=self.led_warning:self.status.set('LED USB: '+led_info['error'])
+        self.led_warning=led_info['error']
       now_vis=time.monotonic();frame_changed=False
       self.process_spatial_frame(zone_observations,color_observations,now_vis)
       self.process_card_media()
@@ -2438,6 +2462,7 @@ class App:
       if not self.confirm_rule_discard():return
       if not self.confirm_zone_discard():return
     self._closing=True
+    self.led_rgb.disconnect()
     self.live_kaoss.close()
     self.card_media.close();self.projection_mosaic.reset()
     self.arp_stop.set()

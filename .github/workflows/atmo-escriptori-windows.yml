@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Dependències del programa i de construcció
-        run: python -m pip install numpy opencv-contrib-python Pillow mido==1.3.3 python-rtmidi==1.5.8 -r requirements-audio.txt pyinstaller
+        run: python -m pip install numpy opencv-contrib-python Pillow mido==1.3.3 python-rtmidi==1.5.8 pyserial==3.5 -r requirements-audio.txt pyinstaller
       - name: Proves abans d'empaquetar
         run: |
           New-Item -ItemType Directory -Force VALIDACIO/escriptori | Out-Null
@@ -34,7 +34,7 @@ jobs:
             build/clean
             build/ATMO_ESFERA_FX_Codi_net.zip
             dist
-          key: atmo-desktop-${{ hashFiles('*.py', 'packaging/build_clean.py', 'packaging/LLEGEIX_ME.txt', 'GUIA*_CAKEWALK.txt', 'atmo_assets/**', 'requirements*.txt') }}
+          key: atmo-desktop-${{ hashFiles('*.py', 'packaging/build_clean.py', 'packaging/LLEGEIX_ME.txt', 'GUIA*_CAKEWALK.txt', 'GUIA_LED_RGB_USB.txt', 'arduino/**', 'atmo_assets/**', 'requirements*.txt') }}
       - name: Paquet de codi net i icona
         if: steps.cached.outputs.cache-hit != 'true' 
         run: python packaging/build_clean.py build/clean
@@ -44,7 +44,7 @@ jobs:
           $manifest = Get-Content build/clean/MANIFEST.json | ConvertFrom-Json
           $hidden = @()
           foreach ($module in $manifest.modules) { $hidden += @('--hidden-import', $module) }
-          python -m PyInstaller --noconfirm --clean --onedir --windowed --noupx --name ATMO_ESFERA_FX --icon build/clean/atmo_assets/atmo.ico --paths build/clean --add-data "build/clean/atmo_assets;atmo_assets" --add-data "build/clean/atmo_esfera_fx_4_5_15_pas_15_editor_musical_desplegable.py;." --add-data "build/clean/GUIA_XY_CAKEWALK.txt;." --add-data "build/clean/GUIA_CONTROL_DIRECTE_CAKEWALK.txt;." --add-data "build/clean/GUIA_FADES_CAKEWALK.txt;." --collect-all cv2 --collect-all pygame --collect-all soundfile --collect-all mido --hidden-import mido.backends.rtmidi --hidden-import rtmidi @hidden build/clean/atmo_esfera_fx_integracio_19.py *> VALIDACIO/escriptori/pyinstaller.log
+          python -m PyInstaller --noconfirm --clean --onedir --windowed --noupx --name ATMO_ESFERA_FX --icon build/clean/atmo_assets/atmo.ico --paths build/clean --add-data "build/clean/atmo_assets;atmo_assets" --add-data "build/clean/atmo_esfera_fx_4_5_15_pas_15_editor_musical_desplegable.py;." --add-data "build/clean/GUIA_XY_CAKEWALK.txt;." --add-data "build/clean/GUIA_CONTROL_DIRECTE_CAKEWALK.txt;." --add-data "build/clean/GUIA_FADES_CAKEWALK.txt;." --add-data "build/clean/GUIA_LED_RGB_USB.txt;." --add-data "build/clean/arduino;arduino" --collect-all cv2 --collect-all pygame --collect-all soundfile --collect-all mido --hidden-import mido.backends.rtmidi --hidden-import rtmidi --collect-submodules serial @hidden build/clean/atmo_esfera_fx_integracio_19.py *> VALIDACIO/escriptori/pyinstaller.log
           $result = $LASTEXITCODE
           Get-Content VALIDACIO/escriptori/pyinstaller.log | Select-Object -Last 30
           exit $result
@@ -102,6 +102,7 @@ jobs:
           Copy-Item GUIA_XY_CAKEWALK.txt dist/
           Copy-Item GUIA_CONTROL_DIRECTE_CAKEWALK.txt dist/
           Copy-Item GUIA_FADES_CAKEWALK.txt dist/
+          Copy-Item GUIA_LED_RGB_USB.txt dist/
           Get-FileHash dist/ATMO_ESFERA_FX_Instal_lador_Windows.exe,dist/ATMO_ESFERA_FX_Codi_net.zip -Algorithm SHA256 | Format-List | Out-File dist/SHA256.txt
       - uses: actions/upload-artifact@v4
         if: always()
@@ -118,6 +119,7 @@ jobs:
             dist/GUIA_XY_CAKEWALK.txt
             dist/GUIA_CONTROL_DIRECTE_CAKEWALK.txt
             dist/GUIA_FADES_CAKEWALK.txt
+            dist/GUIA_LED_RGB_USB.txt
             dist/SHA256.txt
   publish:
     needs: build
@@ -139,7 +141,7 @@ jobs:
             if gh release view "$tag" >/dev/null 2>&1; then
               if gh release upload "$tag" delivery/* --clobber; then exit 0; fi
             else
-              if gh release create "$tag" delivery/* --target "$GITHUB_SHA" --title "ATMO ESFERA FX · Programa Windows · ${GITHUB_RUN_NUMBER}" --notes "Targetes Control d’audio/Mute amb fade in i fade out opcionals, temps independents i reentrada suau. Conserva CC119 al Mute; cal assignar CC118 al volum a Cakewalk. Projectes antics compatibles sense activacio automatica. Fulles artificials retirades; paleta de bosc i blau conservada. Proves Windows i instal·lador inclosos."; then exit 0; fi
+              if gh release create "$tag" delivery/* --target "$GITHUB_SHA" --title "ATMO ESFERA FX · Programa Windows · ${GITHUB_RUN_NUMBER}" --notes "ATMO 4.9.0: sortida LED RGB Arduino USB, color de la roda cromatica a intensitat fixa i apagada suau. Selector de port COM, prova RGB i ajustos per projecte. Compatible amb el sketch ja provat de l’UNO. Funcions musicals i visuals conservades; projector independent i fades de pistes inclosos. Proves Windows i instal·lador validats; prova amb UNO fisic pendent."; then exit 0; fi
             fi
             sleep 5
           done

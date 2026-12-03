@@ -31,11 +31,12 @@ def build(destination):
         shutil.copy2(ROOT/'atmo_assets'/name,destination/'atmo_assets'/name)
     with Image.open(ROOT/'atmo_assets'/'atmo_logo.png') as image:
         image.save(destination/'atmo_assets'/'atmo.ico',format='ICO',sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])
-    for guide in ('GUIA_XY_CAKEWALK.txt','GUIA_CONTROL_DIRECTE_CAKEWALK.txt','GUIA_FADES_CAKEWALK.txt'):
+    for guide in ('GUIA_XY_CAKEWALK.txt','GUIA_CONTROL_DIRECTE_CAKEWALK.txt','GUIA_FADES_CAKEWALK.txt','GUIA_LED_RGB_USB.txt'):
         shutil.copy2(ROOT/guide,destination/guide)
+    shutil.copytree(ROOT/'arduino',destination/'arduino')
     shutil.copy2(ROOT/'packaging'/'LLEGEIX_ME.txt',destination/'LLEGEIX_ME.txt')
     (destination/'OBRIR_ATMO.bat').write_text('@echo off\ncd /d "%~dp0"\npy -3.12 atmo_esfera_fx_integracio_19.py\npause\n')
-    (destination/'requirements.txt').write_text('numpy\nopencv-contrib-python\nPillow\nmido==1.3.3\npython-rtmidi==1.5.8\npygame-ce==2.5.8\nsoundfile==0.14.0\n')
+    (destination/'requirements.txt').write_text('numpy\nopencv-contrib-python\nPillow\nmido==1.3.3\npython-rtmidi==1.5.8\npygame-ce==2.5.8\nsoundfile==0.14.0\npyserial==3.5\n')
     (destination/'MANIFEST.json').write_text(json.dumps({'entry':ENTRY,'engine':ENGINE,'modules':sorted(included)},indent=2))
     forbidden=[p.name for p in destination.glob('atmo_esfera_fx_integracio_*.py') if p.stem!=ENTRY]
     if forbidden:raise RuntimeError('Old entry modules remain: '+str(forbidden))

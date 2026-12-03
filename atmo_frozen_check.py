@@ -11,7 +11,7 @@ def run(choose_experience,open_engine,report_path):
     from PIL import ImageGrab
     import atmo_primary
     report_path=Path(report_path);report_path.parent.mkdir(parents=True,exist_ok=True)
-    result={'errors':[],'entry':False,'project':False,'engine':False,'returned_home':False,'audio':False,'projection':False}
+    result={'errors':[],'entry':False,'project':False,'engine':False,'returned_home':False,'audio':False,'projection':False,'led_usb':False}
     actual_tk=tk.Tk
     def save(root,name):
         root.update_idletasks()
@@ -70,6 +70,22 @@ def run(choose_experience,open_engine,report_path):
                         save(root,'04_projector_principal_minimitzada')
                         result['projection']=True
                         root.deiconify();root.update()
+                        import serial,time
+                        from atmo_led_rgb import SerialRGB
+                        self.open_led_rgb();root.update()
+                        save(root,'05_LED_RGB_USB')
+                        # A real PySerial loop transport inside the installed app;
+                        # never try to open any physical device on the build PC.
+                        self.led_rgb.worker_factory=lambda port:SerialRGB(port,factory=lambda _:serial.serial_for_url('loop://',baudrate=115200,timeout=0,write_timeout=.2),boot_s=0)
+                        self.led_rgb.connect();self.led_rgb.test((0,180,80))
+                        deadline=time.monotonic()+2
+                        while time.monotonic()<deadline and self.led_rgb.worker.snapshot()['last_rgb']!=(0,180,80):
+                            root.update();time.sleep(.01)
+                        assert self.led_rgb.worker.snapshot()['state']=='ready'
+                        assert self.led_rgb.worker.snapshot()['last_rgb']==(0,180,80)
+                        assert self.led_rgb.worker.snapshot()['sent']>=1
+                        assert self.led_rgb.disconnect()
+                        result['led_usb']=True
                         self.confirm_new_project=lambda:True
                         self.new_project()
                     root.after(1200,finish)
@@ -92,4 +108,4 @@ def run(choose_experience,open_engine,report_path):
     except Exception:
         result['errors'].append(traceback.format_exc())
     report_path.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
-    return 0 if not result['errors'] and all(result[k] for k in ('entry','project','engine','returned_home','audio','projection')) else 1
+    return 0 if not result['errors'] and all(result[k] for k in ('entry','project','engine','returned_home','audio','projection','led_usb')) else 1

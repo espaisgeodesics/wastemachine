@@ -1,0 +1,70 @@
+ATMO ESFERA FX 4.9.0 · LED RGB amb Elegoo UNO R3
+
+EL MUNTATGE JA COMPROVAT
+Pota comuna/catode, fila 12, a GND. Un resistor d’1 kΩ per color:
+blau fila 10 -> resistencia -> pin DIGITAL 9;
+verd fila 11 -> resistencia -> pin DIGITAL 10;
+vermell fila 13 -> resistencia -> pin DIGITAL 11.
+Mantén el muntatge existent i no canviïs cables amb USB connectat.
+No és una sortida de potència per a tires/focus, ni una interfície DMX.
+
+PROGRAMA DE L’UNO
+El sketch que ja has carregat i provat és compatible. No cal tornar-lo
+substituir si rep «255 0 0» i respon «Color rebut» a 115200 amb Nueva línea.
+S’inclou una còpia compatible a arduino/ATMO_LED_RGB_USB per si la necessites.
+ATMO envia text RGB decimal 0–255, «R G B\n», a 115200 bauds.
+
+CONFIGURACIÓ A ATMO
+1. Deixa l’UNO connectat al PC. Tanca el Monitor serie d’Arduino IDE:
+   només un programa pot utilitzar COM3 alhora.
+2. Obre el teu projecte ATMO i conserva la targeta que ja utilitza el
+   visual «Cercle cromàtic 360°». No canviïs la seva funció sonora/MIDI.
+3. Menú Llums > LED RGB · Arduino USB (o botó LED RGB USB de l’editor).
+4. Tria el port real de l’UNO, COM3 en el muntatge provat, i el número
+   d’aquesta targeta. No és un port MIDI ni el port de loopMIDI.
+5. Marca Activar el seguiment del color de la targeta. Deixa l’apagada
+   a 2 segons o adapta-la. Prem APLICAR I CONNECTAR USB.
+6. Espera uns 2 segons: l’UNO es reinicia quan s’obre el port.
+7. Prova VERMELL/VERD/BLAU. Cada prova dura 3 segons i després torna
+   al seguiment de la targeta. APAGAR és també una prova temporal;
+   DESCONNECTAR I APAGAR atura completament la sortida.
+8. Posa la targeta davant la càmera i mou-la per la roda. X/Y trien el
+   color; no controlen la intensitat del LED. Es manté al màxim mentre
+   hi ha presència. El to segueix el mateix angle cromàtic d’ATMO,
+   amb suavitzat de posició. L’exposició de càmera i el LED físic poden
+   fer que el color percebut difereixi del monitor.
+9. Retira la targeta. Després de la pèrdua de detecció (uns 250 ms),
+   el LED s’apaga suaument durant els segons configurats. Si reapareix,
+   torna a la intensitat màxima i segueix la seva posició.
+10. Desa el projecte .json d’ATMO. En obrir-lo de nou es recuperen port,
+    targeta i apagada, però cal CONNECTAR USB explícitament.
+
+COMPORTAMENT
+Una sortida física i una targeta font per projecte en aquesta versió.
+Altres targetes no canvien el LED. La funció sonora, els CC, les notes,
+els visuals i els busos de Cakewalk no es modifiquen.
+La intensitat màxima és fixa: s’utilitza el to i saturació de la roda,
+normalitzant-ne la brillantor; no copia la foscor del centre de la projecció.
+Canviar el visual de la targeta a un altre que no sigui Cercle cromàtic
+atura el seguiment i apaga suaument el LED.
+Minimitzar ATMO o tancar la finestra d’ajustos LED no atura el seguiment.
+SILENCI ABSOLUT apaga immediatament el LED mentre està activat.
+Canviar de projecte, desconnectar o tancar ATMO envia una ordre d’apagada.
+Si el cable/port falla, ATMO ho indica i no es reconnecta automàticament.
+Una fallada física o un procés acabat a la força pot impedir l’apagada:
+el sketch senzill conserva l’última ordre mentre continuï alimentat.
+
+SI NO FUNCIONA
+- Port ocupat: tanca Monitor serie/altres programes que usin COM3.
+- Error d’obertura: ACTUALITZAR PORTS i tria el port real; no es canvia sol.
+- Proves RGB funcionen però targeta no: comprova número de targeta,
+  seguiment activat, visual Cercle cromàtic i detecció de presència.
+- Colors intercanviats: revisa la correspondència dels pins ja provada,
+  sempre amb USB desconnectat abans de moure cables.
+- El programa Arduino de transicions automàtiques no rep ordres USB:
+  cal el receptor sèrie que ja vam comprovar, no el primer programa de colors.
+
+VALIDACIÓ
+Proves automatitzades de protocol, colors, apagada/reentrada, persistència,
+errors USB, exclusió de connexions dobles i compatibilitat MIDI/visuals.
+La prova física amb el teu UNO i COM3 es fa després d’instal·lar.

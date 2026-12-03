@@ -1,4 +1,4 @@
-ATMO ESFERA FX · Edició d'escriptori · 26 de novembre de 2026 · Projector independent i estabilitat
+ATMO ESFERA FX · Edició d'escriptori · 3 de desembre de 2026 · LED RGB Arduino USB
 
 INSTAL·LACIÓ DE WINDOWS
 Executa ATMO_ESFERA_FX_Instal_lador_Windows.exe.
@@ -109,3 +109,16 @@ La prova automàtica comprova aquesta separació al remitent; cal
 comprovar els filtres reals del receptor abans de donar la causa per feta.
 Desa el projecte Cakewalk com a .cwp, a més del projecte .json d’ATMO.
 El fitxer .mid no conserva instruments, efectes ni controls remots.
+
+LED RGB · ARDUINO USB (4.9.0)
+Menú Llums > LED RGB · Arduino USB, també accessible des de l’editor.
+Conserva el programa RGB que ja has provat a l’UNO: pins blau 9, verd 10,
+vermell 11; 115200 bauds i missatges «R G B» acabats en salt de línia.
+Tanca el Monitor serie, selecciona COM3 (o el port real), la targeta del
+Cercle cromàtic 360°, activa el seguiment i prem APLICAR I CONNECTAR USB.
+X/Y trien color amb intensitat màxima fixa. Retirar la targeta apaga el LED
+suaument en 2 segons per defecte, després del temps de pèrdua de detecció.
+La funció musical i el visual de la targeta es conserven. Desa el projecte
+.json d’ATMO per conservar els ajustos. L’USB no es connecta automàticament
+en carregar un projecte. No cal modificar Cakewalk ni crear ports MIDI.
+Consulta GUIA_LED_RGB_USB.txt. S’inclou un sketch compatible a arduino/.

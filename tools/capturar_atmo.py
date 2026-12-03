@@ -98,6 +98,7 @@ def run(output,scales):
             ('16_participants',None,'open_participants','participant_window'),
             ('17_regles',None,'open_rules','rules_window'),
             ('18_simulador',None,'open_simulator','simulator_window'),
+            ('18b_LED_RGB_USB',None,'open_led_rgb','led_window'),
             ('19_projector',None,'open_projection','projection')):
             try:
                 if kind:app.fun.set(kind)

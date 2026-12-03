@@ -6,6 +6,7 @@ from test_camera import app_module as m
 class MusicTests(unittest.TestCase):
     def app(self, function='Arpegiador espacial'):
         a=m.App.__new__(m.App)
+        a.led_rgb=m.LedRGB()
         a.cards=[dict(m.DEFAULTS[0],function=function,arp_direction='Ascendent',rhythm_pattern=[i in (0,3) for i in range(16)],arp_division='1/4 temps',note=36,channel=10)]
         a.arp_states={0:dict(pitches=[60,64,67],index=0,last_step=None,playing=None,off_at=0)}
         a.audio_cc_values={};a.audio_states={};a.audio_error=None;a.midi=Mock();a.bpm=120;a.clock_start=0;a.muted=False
