@@ -68,6 +68,10 @@ class LedGuiTests(unittest.TestCase):
         self.assertGreater(max(self.app.led_rgb.tick(self.app.cards,{},now=12)),0)
         self.app.toggle_panic();self.assertEqual(self.app.led_rgb.rgb,(0,0,0))
         self.assertFalse(self.errors)
+    def test_panic_blocks_manual_color_tests(self):
+        editor=self.editor();self.app.muted=True
+        with patch.object(self.app.led_rgb,'test') as test,patch('atmo_led_editor.messagebox.showerror') as error:
+            editor.test((255,0,0));test.assert_not_called();error.assert_called_once()
     def test_apply_buttons_remain_accessible_at_high_dpi(self):
         for scale in (1,1.25,1.5):
             self.root.tk.call('tk','scaling',96/72*scale)

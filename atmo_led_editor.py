@@ -53,7 +53,9 @@ class LedEditor(ttk.Frame):
     def disconnect(self):
         if not self.app.led_rgb.disconnect():messagebox.showwarning('LED RGB USB','El port encara s’està tancant. Espera abans de reconnectar.',parent=self.window)
     def test(self,rgb):
-        try:self.app.led_rgb.test(rgb)
+        try:
+            if self.app.muted:raise ValueError('Desactiva SILENCI ABSOLUT abans de provar els colors.')
+            self.app.led_rgb.test(rgb)
         except ValueError as exc:messagebox.showerror('LED RGB USB',str(exc),parent=self.window)
     def poll(self):
         worker=self.app.led_rgb.worker
